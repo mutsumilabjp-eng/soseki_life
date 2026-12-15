@@ -76,3 +76,10 @@ npx wrangler deploy
 - 各ページ専用の title / meta description / canonical を揃える。制作メモ・Reader / Guide / SEO等の内部語、重複メタ、誇張した効果・未確認実績を公開しない。
 - `tests/site-copy.test.mjs` が全公開ページの重複・文字数・内部語・canonicalを検査。Cloudflareデプロイの前に `node --test tests/*.test.mjs` が成功することを必須とする。
 - 執筆の上位正本：Notion「04｜文豪×転職note 文体・構造正本｜Claude稿基準」の「12｜サイトへの適用」「13｜夏目サイトの読者語・メタ情報Gate」。
+
+## 数の集計（2026-12-15）
+
+- 記事：`public/articles/track.js` が「記事を読んだ（article_view）」「相談メモへ押した（article_cta_click）」を数える。記事名は offer_id に入る。`utm_source` は相談メモへのリンクに引き継ぐ
+- 集計の出口：`GET /api/stats.csv?key=...`（直近180日・日付×流入元×出来事×対象）。鍵は Cloudflare の Secret `STATS_KEY`。鍵が合わないと 404
+- 成績シート「SNS投稿在庫 v2」の `成績_natsume_site` タブが IMPORTDATA で読む（鍵はそのタブの数式の中だけ）
+- 流入元の印：ショートは `?utm_source=shorts`、Threads は `?utm_source=threads`、X は `?utm_source=x`、note は `?utm_source=note`

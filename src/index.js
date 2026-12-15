@@ -7,6 +7,8 @@ const EVENT_NAMES = new Set([
   "affiliate_click",
   "note_click",
   "memo_save",
+  "article_view",
+  "article_cta_click",
 ]);
 
 const COPY_TYPES = new Set(["", "blank", "filled"]);
@@ -24,6 +26,11 @@ export default {
       return handleEvent(request, env);
     }
 
+    // 成績シートが読み込む集計（回数だけ。読んだ内容は無い）。鍵が合わなければ無いことにする。
+    if (url.pathname === "/api/stats.csv") {
+      return handleStats(url, env);
+    }
+
     // 旧「整理シート」は相談メモへ移した（2026-12）。古いリンクと検索結果を引き継ぐ。
     if (url.pathname === "/shigoto-seiri" || url.pathname === "/shigoto-seiri/") {
       return withSecurityHeaders(Response.redirect(new URL(`/soudan/${url.search}`, url.origin).toString(), 301));
@@ -37,6 +44,26 @@ export default {
     return withSecurityHeaders(response);
   },
 };
+
+async function handleStats(url, env) {
+  const key = url.searchParams.get("key") || "";
+  if (!env.STATS_KEY || key.length < 24 || key !== env.STATS_KEY) {
+    return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
+  const { results = [] } = await env.DB.prepare(
+    `SELECT event_date, source, event_name, offer_id, SUM(event_count) AS n
+       FROM daily_events
+      WHERE event_date >= date('now', '-180 day')
+      GROUP BY event_date, source, event_name, offer_id
+      ORDER BY event_date, source, event_name, offer_id`,
+  ).all();
+  const cell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const lines = [["日付", "流入元", "出来事", "対象", "回数"].map(cell).join(",")];
+  for (const row of results) lines.push([row.event_date, row.source, row.event_name, row.offer_id, row.n].map(cell).join(","));
+  return new Response(lines.join("\n") + "\n", {
+    headers: { "Content-Type": "text/csv; charset=UTF-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+  });
+}
 
 async function handleEvent(request, env) {
   if (request.method !== "POST") {
@@ -61,7 +88,8 @@ async function handleEvent(request, env) {
   const offerId = safeValue(payload?.offer_id);
   const copyType = typeof payload?.copy_type === "string" ? payload.copy_type : "";
 
-  const offerEvent = eventName === "offer_view" || eventName === "affiliate_click";
+  // 記事の出来事は offer_id に記事のURLの名前（slug）を入れる。
+  const offerEvent = eventName === "offer_view" || eventName === "affiliate_click" || eventName === "article_view" || eventName === "article_cta_click";
   if (!EVENT_NAMES.has(eventName) || !PAGE_VERSION.test(pageVersion) || !COPY_TYPES.has(copyType) || (offerEvent && !offerId)) {
     return json({ error: "invalid_event" }, 400);
   }

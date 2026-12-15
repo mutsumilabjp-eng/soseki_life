@@ -142,3 +142,26 @@ test("contact form refuses to send when the destination is not configured", asyn
   const response = await worker.fetch(contactForm({ name: "n", email: "a@a.test", message: "hi" }), env);
   assert.equal(response.status, 503);
 });
+
+test("records article views with the article slug", async () => {
+  const { env, writes } = mockEnv();
+  const ok = await worker.fetch(new Request("https://example.test/api/events", { method: "POST", body: JSON.stringify({ event: "article_view", page_version: "2026-12-15", source: "shorts", offer_id: "soseki-makeoshimi" }) }), env);
+  assert.equal(ok.status, 204);
+  assert.deepEqual(writes[0].slice(1), ["article_view", "2026-12-15", "shorts", "soseki-makeoshimi", ""]);
+  const missing = await worker.fetch(new Request("https://example.test/api/events", { method: "POST", body: JSON.stringify({ event: "article_cta_click", page_version: "2026-12-15" }) }), env);
+  assert.equal(missing.status, 400);
+});
+
+test("stats CSV is hidden without the right key", async () => {
+  const { env } = mockEnv();
+  env.STATS_KEY = "k".repeat(32);
+  env.DB.prepare = () => ({ all: async () => ({ results: [{ event_date: "2026-12-15", source: "shorts", event_name: "article_view", offer_id: "soseki-makeoshimi", n: 3 }] }) });
+  const none = await worker.fetch(new Request("https://example.test/api/stats.csv"), env);
+  assert.equal(none.status, 404);
+  const wrong = await worker.fetch(new Request("https://example.test/api/stats.csv?key=" + "x".repeat(32)), env);
+  assert.equal(wrong.status, 404);
+  const ok = await worker.fetch(new Request("https://example.test/api/stats.csv?key=" + "k".repeat(32)), env);
+  assert.equal(ok.status, 200);
+  const body = await ok.text();
+  assert.match(body, /"2026-12-15","shorts","article_view","soseki-makeoshimi","3"/);
+});

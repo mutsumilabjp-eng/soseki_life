@@ -23,6 +23,11 @@ export default {
       return handleEvent(request, env);
     }
 
+    // 旧「整理シート」は相談メモへ移した（2026-12）。古いリンクと検索結果を引き継ぐ。
+    if (url.pathname === "/shigoto-seiri" || url.pathname === "/shigoto-seiri/") {
+      return withSecurityHeaders(Response.redirect(new URL(`/soudan/${url.search}`, url.origin).toString(), 301));
+    }
+
     if (url.pathname === "/api/contact") {
       return withSecurityHeaders(await handleContact(request, env));
     }

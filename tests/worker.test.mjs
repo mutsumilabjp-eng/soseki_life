@@ -43,9 +43,19 @@ test("requires a safe offer ID for offer events", async () => {
 
 test("sets security headers while serving static assets", async () => {
   const { env } = mockEnv();
-  const response = await worker.fetch(new Request("https://example.test/shigoto-seiri/"), env);
+  const response = await worker.fetch(new Request("https://example.test/soudan/"), env);
   assert.match(response.headers.get("Content-Security-Policy"), /default-src 'self'/);
   assert.equal(response.headers.get("X-Frame-Options"), "DENY");
+});
+
+test("redirects the old worksheet URL to the consultation memo", async () => {
+  const { env, assetRequests } = mockEnv();
+  for (const path of ["/shigoto-seiri/", "/shigoto-seiri"]) {
+    const response = await worker.fetch(new Request(`https://example.test${path}?utm_source=threads`), env);
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("Location"), "https://example.test/soudan/?utm_source=threads");
+  }
+  assert.equal(assetRequests.length, 0);
 });
 
 test("serves the homepage at the root URL unchanged", async () => {

@@ -57,3 +57,10 @@ window.NATSUME_REST_OFFER = {
   displayEnabled: true,
   url: "https://t.afi-b.com/visit.php?a=a16622H-3532168y&p=w985745T",
 };
+
+// 相談メモの「疲れて、もう考えられない」から案内する読みもの。
+// 記事を公開するまで displayEnabled は false のまま（広告ボタンはこの画面に置かない）。
+window.NATSUME_SHINRYO_ARTICLE = {
+  displayEnabled: false,
+  url: "",
+};

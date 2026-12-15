@@ -6,6 +6,7 @@ const EVENT_NAMES = new Set([
   "offer_view",
   "affiliate_click",
   "note_click",
+  "memo_save",
 ]);
 
 const COPY_TYPES = new Set(["", "blank", "filled"]);

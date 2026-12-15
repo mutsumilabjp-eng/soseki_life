@@ -67,15 +67,25 @@
       <!-- E / F 結果 -->
       <section class="screen" id="screen-result" aria-labelledby="result-title" hidden>
         <h2 id="result-title" tabindex="-1">聞かれる前に、こう言う。</h2>
-        <p class="hitokoto" id="hitokoto"></p>
-        <h3>相談で聞くこと</h3>
-        <ul class="questions" id="questions"></ul>
-        <figure class="soseki" id="soseki" hidden>
-          <blockquote id="soseki-quote"></blockquote>
-          <figcaption id="soseki-source"></figcaption>
-          <p class="soseki-note" id="soseki-note"></p>
-        </figure>
-        <button class="button button-secondary" type="button" id="copy-button">この一言をコピーする</button>
+        <div class="binsen" id="binsen">
+          <p class="binsen-head">相談メモ</p>
+          <p class="hitokoto" id="hitokoto"></p>
+          <div class="binsen-rest">
+            <h3>相談で聞くこと</h3>
+            <ul class="questions" id="questions"></ul>
+            <figure class="soseki" id="soseki" hidden>
+              <blockquote id="soseki-quote"></blockquote>
+              <figcaption id="soseki-source"></figcaption>
+              <p class="soseki-note" id="soseki-note"></p>
+            </figure>
+          </div>
+          <span class="seal" aria-hidden="true">夏目</span>
+        </div>
+        <div class="memo-actions">
+          <button class="button button-primary" type="button" id="save-button">この便箋を画像で残す</button>
+          <button class="button button-secondary" type="button" id="copy-button">一言だけコピーする</button>
+        </div>
+        <p class="caption">画像は、このスマホの中だけで作ります。どこにも送りません。</p>
         <p class="copy-status" id="copy-status" role="status"></p>
         <div class="copy-fallback" id="copy-fallback" hidden><p>長押ししてコピーしてください。</p><textarea id="copy-fallback-text" readonly rows="4" aria-label="コピー用の一言"></textarea></div>
 

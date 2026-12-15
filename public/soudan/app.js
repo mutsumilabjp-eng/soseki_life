@@ -127,11 +127,45 @@
     element.replaceChildren(...items.map((text) => { const li = document.createElement("li"); li.textContent = text; return li; }));
   }
 
+  let writeToken = 0;
+  let currentItems = [];
+
+  // 一言を1文字ずつ書き、書き終えたら残りを出して、朱の印を押す。
+  async function writeBinsen() {
+    const token = ++writeToken;
+    const binsen = $("#binsen");
+    const target = $("#hitokoto");
+    const text = hitokoto[answers.q1];
+    binsen.classList.remove("is-written", "is-sealed");
+    target.setAttribute("aria-label", text);
+    if (reduceMotion) {
+      target.textContent = text;
+      binsen.classList.add("is-written", "is-sealed");
+      return;
+    }
+    target.textContent = "";
+    const written = document.createElement("span");
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    target.append(written, caret);
+    await wait(900);
+    for (const char of text) {
+      if (token !== writeToken) return;
+      written.textContent += char;
+      await wait("、。」".includes(char) ? 260 : 55);
+    }
+    caret.remove();
+    binsen.classList.add("is-written");
+    await wait(900);
+    if (token === writeToken) binsen.classList.add("is-sealed");
+  }
+
   function renderResult() {
-    $("#hitokoto").textContent = hitokoto[answers.q1];
+    $("#hitokoto").textContent = "";
     let items = answers.q3 === "yes" ? questionsE[answers.q2] : [...questionsF];
     if (answers.q3 === "no" && answers.q2 === "kyuryo") items[2] = "下げられない金額を、どう決めたらいいですか？";
     list($("#questions"), items);
+    currentItems = items;
 
     const quote = soseki[answers.q1];
     $("#soseki").hidden = !quote;
@@ -152,7 +186,7 @@
 
     $("#copy-status").textContent = "";
     $("#copy-fallback").hidden = true;
-    show("screen-result");
+    show("screen-result").then(writeBinsen);
     track("summary_view");
   }
 
@@ -206,7 +240,7 @@
   $("#ad-yume-link").addEventListener("click", () => track("affiliate_click", { offer_id: "yumecareer-agent" }));
 
   $("#copy-button").addEventListener("click", async () => {
-    const text = $("#hitokoto").textContent;
+    const text = hitokoto[answers.q1] || "";
     const status = $("#copy-status");
     const fallback = $("#copy-fallback");
     fallback.hidden = true;
@@ -225,5 +259,88 @@
 
   // はじめの画面も、開いた時にゆっくり出す。
   show("screen-start");
+  // 便箋を画像にする。画像はこの端末の中だけで作り、どこにも送らない。
+  function wrap(ctx, text, width) {
+    const lines = [];
+    let line = "";
+    for (const char of text) {
+      if (ctx.measureText(line + char).width > width && line) {
+        // 句読点と閉じかっこは、行の頭に置かない。
+        if ("、。」）？".includes(char)) { line += char; continue; }
+        lines.push(line);
+        line = char;
+      } else {
+        line += char;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawBinsen() {
+    const W = 1080, pad = 110, gap = 92;
+    const serif = '"Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif';
+    const measure = document.createElement("canvas").getContext("2d");
+    // 先に行を数えて、紙の高さを決める。
+    measure.font = `700 54px ${serif}`;
+    const sayLines = wrap(measure, hitokoto[answers.q1], W - pad * 2);
+    measure.font = `38px ${serif}`;
+    const askLines = currentItems.flatMap((item) => wrap(measure, item, W - pad * 2 - 44).map((line, i) => (i ? "　" : "・") + line));
+    const rows = sayLines.length + 1 + 1 + askLines.length;
+    const top = 300;
+    const H = Math.max(1350, top + rows * gap + 230);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fdf9f0"; ctx.fillRect(0, 0, W, H);
+    // 罫線は、文字の下にそろえる。
+    ctx.strokeStyle = "rgba(36,67,75,.16)"; ctx.lineWidth = 2;
+    for (let y = top + 22; y < H - 90; y += gap) { ctx.beginPath(); ctx.moveTo(pad - 40, y); ctx.lineTo(W - pad + 40, y); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(120,55,44,.3)";
+    ctx.beginPath(); ctx.moveTo(pad - 56, 70); ctx.lineTo(pad - 56, H - 70); ctx.stroke();
+
+    ctx.fillStyle = "#78372c"; ctx.font = `700 30px ${serif}`;
+    ctx.fillText("相談メモ", pad, 132);
+    ctx.fillStyle = "#24221d"; ctx.font = `700 34px ${serif}`;
+    ctx.fillText("聞かれる前に、こう言う。", pad, 188);
+
+    let y = top;
+    ctx.font = `700 54px ${serif}`;
+    sayLines.forEach((line) => { ctx.fillText(line, pad, y); y += gap; });
+    y += gap;
+    ctx.fillStyle = "#78372c"; ctx.font = `700 34px ${serif}`; ctx.fillText("相談で聞くこと", pad, y); y += gap;
+    ctx.fillStyle = "#24221d"; ctx.font = `38px ${serif}`;
+    askLines.forEach((line) => { ctx.fillText(line, pad, y); y += gap; });
+
+    // 朱の印
+    ctx.save();
+    ctx.translate(W - pad - 20, H - 130); ctx.rotate(-8 * Math.PI / 180);
+    ctx.strokeStyle = "rgba(120,55,44,.88)"; ctx.lineWidth = 5; ctx.strokeRect(-56, -56, 112, 112);
+    ctx.fillStyle = "rgba(120,55,44,.9)"; ctx.font = `700 38px ${serif}`; ctx.textAlign = "center";
+    ctx.fillText("夏", 0, -8); ctx.fillText("目", 0, 38);
+    ctx.restore();
+    ctx.fillStyle = "#6f675a"; ctx.font = `24px ${serif}`;
+    ctx.fillText("夏目｜natsume.soseki-life.workers.dev/soudan/", pad, H - 70);
+    return canvas;
+  }
+
+  $("#save-button").addEventListener("click", () => {
+    const canvas = drawBinsen();
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], "soudan-memo.png", { type: "image/png" });
+      track("memo_save");
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; } catch { /* 閉じた時は何もしない */ return; }
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "soudan-memo.png";
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }, "image/png");
+  });
+
   track("page_view");
 })();

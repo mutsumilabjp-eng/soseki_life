@@ -9,6 +9,7 @@ const pages = [
   ["articles/40s-career-rebuild/index.html", "/articles/40s-career-rebuild/"],
   ["articles/40s-salary-700/index.html", "/articles/40s-salary-700/"],
   ["articles/botchan-workplace-fit/index.html", "/articles/botchan-workplace-fit/"],
+  ["articles/soseki-makeoshimi/index.html", "/articles/soseki-makeoshimi/"],
   ["soudan/index.html", "/soudan/"],
   ["privacy/index.html", "/privacy/"],
 ];

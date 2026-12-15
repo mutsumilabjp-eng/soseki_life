@@ -57,11 +57,48 @@
   const $ = (selector) => document.querySelector(selector);
   const screens = [...document.querySelectorAll(".screen")];
 
-  function show(id) {
-    screens.forEach((screen) => { screen.hidden = screen.id !== id; });
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduceMotion ? 0 : ms));
+  let moving = false;
+
+  // 見えている子要素を、上から順に少しずつ出す。
+  function prepare(screen) {
+    let i = 0;
+    [...screen.children].forEach((child) => {
+      if (child.hidden) return;
+      child.classList.add("rise");
+      child.style.setProperty("--i", String(Math.min(i++, 6)));
+    });
+    const heading = screen.querySelector("h1, h2");
+    if (heading) heading.classList.add("ink-drip");
+  }
+
+  async function show(id) {
+    if (moving) return;
+    moving = true;
+    const current = screens.find((screen) => !screen.hidden);
+    const next = document.getElementById(id);
+    if (current && current !== next) {
+      current.classList.add("is-leaving");
+      await wait(400);
+      current.hidden = true;
+      current.classList.remove("is-leaving", "is-entering");
+      current.querySelectorAll(".ink-drip").forEach((el) => el.classList.remove("is-visible"));
+      current.querySelectorAll(".choice").forEach((el) => el.classList.remove("is-picked"));
+      current.querySelectorAll(".choices").forEach((el) => el.classList.remove("is-locked"));
+    }
     window.scrollTo({ top: 0, behavior: "auto" });
-    const heading = document.querySelector(`#${id} h1, #${id} h2`);
-    if (heading && id !== "screen-start") heading.focus({ preventScroll: true });
+    next.classList.remove("is-entering");
+    prepare(next);
+    next.hidden = false;
+    void next.offsetWidth;
+    next.classList.add("is-entering");
+    const heading = next.querySelector("h1, h2");
+    if (heading) {
+      heading.classList.add("is-visible");
+      if (id !== "screen-start") heading.focus({ preventScroll: true });
+    }
+    moving = false;
   }
 
   function source() {
@@ -141,8 +178,13 @@
   $("#start-button").addEventListener("click", () => { track("worksheet_start"); show("screen-q1"); });
 
   document.querySelectorAll(".choice").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
+      if (moving || button.closest(".choices").classList.contains("is-locked")) return;
       answers[button.dataset.q] = button.dataset.value;
+      // 選んだ答えに印が付くのを見せてから、次へ進む。
+      button.classList.add("is-picked");
+      button.closest(".choices").classList.add("is-locked");
+      await wait(520);
       if (button.dataset.q === "q1") {
         if (answers.q1 === "tsukare") renderRest();
         else show("screen-q2");
@@ -181,5 +223,7 @@
     }
   });
 
+  // はじめの画面も、開いた時にゆっくり出す。
+  show("screen-start");
   track("page_view");
 })();

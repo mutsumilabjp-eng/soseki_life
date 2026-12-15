@@ -1,3 +1,5 @@
+@import url('/shared-ui.css');
+
 :root {
   --paper: #f4ecdd;
   --paper-light: #fbf6eb;
@@ -18,13 +20,19 @@
 body {
   min-height: 100vh;
   margin: 0;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 8% 19%, rgba(87,65,39,.075) 0 1px, transparent 1.4px),
+    radial-gradient(circle at 86% 32%, rgba(87,65,39,.05) 0 1px, transparent 1.4px),
+    linear-gradient(125deg, rgba(255,255,255,.38), transparent 38%, rgba(90,68,45,.055));
+  background-size: 23px 21px, 31px 35px, 100% 100%;
   color: var(--ink);
   font-family: var(--sans);
   font-size: 17px;
   line-height: 1.9;
 }
-main, footer { width: min(100% - 40px, 560px); margin: 0 auto; }
+body::before { position: fixed; z-index: -1; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 6px, rgba(78,60,37,.015) 7px 8px); content: ""; pointer-events: none; }
+main { width: min(100% - 40px, 560px); margin: 0 auto; }
 main { min-height: 78vh; padding: 0 0 48px; border-top: 6px double var(--ink); }
 .screen { padding-top: 36px; }
 
@@ -80,8 +88,26 @@ h4 { margin: 18px 0 6px; font-size: 16px; }
 .help-list a { color: var(--indigo); font-weight: 700; }
 .help-list a[href^="tel:"] { white-space: nowrap; }
 
-footer { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0 40px; border-top: 1px solid var(--line-light); color: var(--muted); font-size: 14px; }
-footer p { margin: 0; font-family: var(--serif); letter-spacing: .15em; }
-footer a { color: var(--indigo); }
-footer nav { display: flex; gap: 16px; }
-@media (max-width: 420px) { footer { flex-direction: column; gap: 6px; } }
+
+/* ゆっくり切り替える（墨がにじむように出て、静かに消える） */
+.screen.is-leaving { opacity: 0; transform: translateY(-6px); filter: blur(1.5px); transition: opacity 380ms ease, transform 420ms ease, filter 380ms ease; }
+.screen .rise { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+.screen.is-entering .rise { opacity: 1; transform: none; filter: none; transition: opacity 820ms cubic-bezier(.22,.61,.36,1), transform 920ms cubic-bezier(.22,.61,.36,1), filter 760ms ease; transition-delay: calc(var(--i, 0) * 120ms + 60ms); }
+
+/* 選んだ答えに墨の線を引いてから、次へ進む */
+.choice { position: relative; transition: background .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.choice.is-picked { border-color: var(--indigo); background: var(--mist); animation: quiet-ink-pulse 620ms cubic-bezier(.22,.61,.36,1) both; }
+.choices.is-locked .choice:not(.is-picked) { opacity: .55; transition: opacity .3s ease; }
+
+/* 見出しの左に、トップと同じ墨のしずく */
+h1.ink-drip, h2.ink-drip { position: relative; }
+
+/* 進み具合を、3つの小さな丸で */
+.dots { display: flex; gap: 8px; margin: 0 0 18px; }
+.dots span { width: 8px; height: 8px; border: 1px solid var(--vermilion); border-radius: 50%; }
+.dots span.on { background: var(--vermilion); }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.is-leaving, .screen .rise, .screen.is-entering .rise { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+  .choice.is-picked { animation: none; }
+}
